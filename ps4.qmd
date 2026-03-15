@@ -1,0 +1,333 @@
+---
+title: "EEFE 530 - Problem Set 4"
+subtitle: "Difference-in-Differences Simulation"
+author: "EEFE 530: Applied Microeconometrics"
+date: "03/15/2026"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    code-tools: true
+    embed-resources: true
+  pdf:
+    pdf-engine: xelatex
+    number-sections: true
+execute:
+  echo: true
+  warning: false
+  message: false
+params:
+  solutions: true
+---
+
+
+## Overview {.unnumbered .unlisted}
+
+This problem set examines new methods using robust to treatment heterogeneity in settings 
+with staggered adoption.  This will be a group exercise where each group is assigned one paper to cover. You will present this in-class on Monday March 15. Your presentation should be no more than 20 minutes.
+
+Group assignments:
+
+1. [Difference-in-Differences with multiple time periods](https://www.sciencedirect.com/science/article/pii/S0304407620303948) & [Estimating dynamic treatment effects in event studies with heterogeneous treatment effects](https://www.sciencedirect.com/science/article/pii/S030440762030378X)
+    - Jieun Hyun, Yuxiao Zhu & Yu Ping Chang (this group has three people and will cover two papers that are pretty similar)
+1. [Revisiting Event-Study Designs: Robust and Efficient Estimation](https://academic.oup.com/restud/article/91/6/3253/7601390)
+    - Jiahui Guo & Chia-Chen Hsu
+1. [Efficient Estimation for Staggered Rollout Designs](https://www.journals.uchicago.edu/doi/abs/10.1086/726581)
+    - Junxian Tang & Xiaofei Wang
+1. [Two-Stage Differences in Differences](https://jrgcmu.github.io/2sdd_gtty.pdf)
+    - Chunyi Zhang & Samyar Darzilarijani
+1. [A Local Projections Approach to Difference-in-Differences](https://onlinelibrary.wiley.com/doi/10.1002/jae.70000)
+    - Jiahi Chen & Chung-Kang Lo
+    
+The links above reference the papers. All the papers have software packages made by the authors 
+or other academics to implement the estimators. 
+
+In the ps4 repository on the public course page there are six simulated datasets:
+
+- `data/data_A.RData`
+- `data/data_B.RData`
+- `data/data_C.RData`
+- `data/data_D.RData`
+- `data/data_E.RData`
+- `data/data_F.RData`
+
+### Submission {.unnumbered .unlisted}
+
+You should submit your presentation before class on canvas or GitHub Classroom.
+Each group member should submit a copy of the presentation. 
+
+Push to GitHub Classroom:
+
+- `ps4_<LAST_NAME>.qmd`
+- rendered output: `submission_<LAST_NAME>.html` (or `submission_<LAST_NAME>.pdf`)
+- any helper files you used (figures, scripts)
+
+Canvas: submit a pdf on Canvas
+
+Write your code inline as shown below
+```{r}
+#| include: true
+# Example code
+treat.test <- c(1,2,3)
+control.test <- c(0,1,2)
+
+att.test <- mean(treat.test) - mean(control.test)
+
+```
+## Explain and present the new method
+Generate slides and present to the class the following topics. 
+
+1. What is the estimator?
+
+The BJS estimator proceeds in two conceptual stages.
+
+First, the researcher estimates the outcome model using only untreated observations.  
+The regression typically includes unit and time fixed effects:
+
+$$
+Y_{it} = \alpha_i + \lambda_t + \varepsilon_{it}
+$$
+
+This regression estimates the counterfactual untreated outcome process.
+
+Second, the model is used to impute the untreated potential outcome for treated observations:
+
+$$
+\hat{Y}_{it}(0)
+$$
+
+The treatment effect for each treated observation is then computed as
+
+$$
+\hat{\tau}_{it} = Y_{it} - \hat{Y}_{it}(0)
+$$
+
+Finally, the parameter of interest (for example an average treatment effect or an event-time effect) is obtained by aggregating these treatment effects with weights:
+
+$$
+\hat{\tau}_{w} = \sum w_{it}\hat{\tau}_{it}
+$$
+Intuitively, the estimator compares the observed outcome after treatment with the predicted untreated outcome, where the prediction is learned only from periods when units are untreated.
+
+2. How does it fix the problem of staggered adoption?
+
+In staggered adoption settings, TWFE can be biased because it identifies treatment effects using comparisons between earlier-treated and later-treated units. These comparisons can generate inappropriate weighting, negative weights, and even spurious identification of some long-run effects. More fundamentally, TWFE often imposes treatment effect homogeneity implicitly through the regression specification, so the estimated coefficient may not correspond to the causal effect the researcher actually wants to recover.
+
+BJS addresses this problem by estimating the untreated outcome process using only never-treated or not-yet-treated units. These untreated observations are used to estimate the unit and time fixed effects, which then allow the researcher to predict the untreated potential outcome for each treated observation. The treatment effect is obtained as the difference between the observed outcome and this predicted untreated outcome. Finally, these observation-level treatment effects are aggregated according to researcher-specified weights that correspond directly to the estimand of interest.
+
+Because of this design, the BJS estimator does not mix in treatment effects from already-treated groups when constructing counterfactual outcomes. In this sense, BJS resolves the identification contamination problem that affects conventional staggered DiD under treatment effect heterogeneity. As a result, the estimator remains interpretable and consistent even when treatment effects differ across groups and over time.
+
+3. What are the assumptions necessary for causal identification?
+
+- **Parallel trends assumption**  
+  In the absence of treatment, the potential outcomes of all units follow the same time pattern after controlling for unit and time fixed effects.
+
+- **No-anticipation assumption**  
+  Treatment does not affect outcomes before it occurs. Therefore, outcomes for not-yet-treated observations are equal to their untreated potential outcomes.
+
+- **Support / identification condition**  
+  There must be sufficient untreated observations (never-treated or not-yet-treated units) to estimate the untreated outcome model and predict counterfactual outcomes for treated units.
+
+- **No restriction on treatment effect heterogeneity**  
+  The estimator allows treatment effects to vary across cohorts and over time; identification does not require homogeneous treatment effects.
+  
+4. What are pros and cons of the estimator?
+
+### Pros and Cons of the BJS Estimator
+
+#### Pros
+
+- **Robust to treatment effect heterogeneity**  
+  The BJS estimator remains valid even when treatment effects vary across cohorts or over time. Unlike TWFE estimators, it does not rely on treatment effect homogeneity because it constructs counterfactual outcomes using untreated observations rather than comparisons between treated groups.
+
+- **Avoids forbidden comparisons**  
+  The estimator only uses untreated observations to estimate the untreated outcome process. By avoiding the use of already-treated units as controls, it eliminates the bias that arises from “forbidden comparisons” in staggered adoption settings.
+
+- **Clear interpretation of the estimand**  
+  The framework explicitly defines the target parameter before estimation. The estimand is specified as a weighted average of treatment effects, separating the definition of the parameter of interest from the identifying assumptions.
+
+- **Efficient use of information**  
+  Under standard assumptions, the estimator is shown to be the efficient linear unbiased estimator because it uses all available untreated observations to estimate the untreated outcome process.
+
+- **Flexible framework**  
+  The method can be applied beyond basic staggered DiD settings. It can incorporate time-varying covariates, triple-difference designs, repeated cross-sections, and certain non-binary treatments.
+
+---
+
+#### Cons
+
+- **Relies on parallel trends and no-anticipation assumptions**  
+  Like other DiD estimators, identification requires the parallel trends and no-anticipation assumptions. The estimator is robust to heterogeneous treatment effects, but it is not robust to violations of these identifying assumptions.
+
+- **Requires sufficient untreated observations**  
+  The method relies on untreated observations (never-treated or not-yet-treated units) to estimate the untreated outcome process. If the data contain too few untreated observations, counterfactual outcomes cannot be reliably predicted.
+
+- **Inference can be challenging under heterogeneous treatment effects**  
+  When treatment effects vary arbitrarily across units and time, causal effects cannot be fully separated from error terms. As a result, inference often relies on asymptotically conservative standard errors.
+
+- **Depends on correct specification of the untreated outcome model**  
+  The estimator constructs counterfactual outcomes using a model for untreated potential outcomes. If this model is misspecified (e.g., unit and time fixed effects do not adequately capture untreated outcome dynamics), the imputed counterfactuals and treatment effect estimates may be biased.
+
+---
+
+#### Limitations of the Analysis (as stated in the paper)
+
+- **Event-study assumptions are taken as given**  
+  The paper assumes a parametric model for untreated outcomes and standard event-study assumptions such as parallel trends. It does not evaluate when these assumptions are appropriate or develop estimators robust to violations of parallel-trend assumptions.
+
+- **Not designed for high-frequency event studies in finance**  
+  The analysis does not cover the type of event studies commonly used in the finance literature, which typically rely on high-frequency data and do not include period fixed effects.
+  
+
+## Estimation on the simulated data
+For each simulated dataset conduct the following analysis:
+
+1. Estimate the ATT using TWFE and the new estimator
+```{r}
+#| include: true
+#remotes::install_github("kylebutts/didimputation")
+library(pacman)
+p_load(data.table,fixest,didimputation,ggplot2,dplyr)
+
+setwd("C:/Users/mandy/Downloads")
+load("data_A.RData")
+data_A <- dt
+load("data_B.RData")
+data_B <- dt
+load("data_C.RData")
+data_C <- dt
+load("data_D.RData")
+data_D <- dt
+load("data_E.RData")
+data_E <- dt
+load("data_F.RData")
+data_F <- dt
+data_list <- mget(paste0("data_", LETTERS[1:6]))
+
+```
+
+```{r}
+#| include: true
+
+get_att_results <- function(dt, name){
+  # TWFE
+  mod_twfe <- feols(y ~ d | id + time, data = dt, cluster = ~id)
+  
+  twfe_est <- unname(coef(mod_twfe)["d"])
+  twfe_se  <- unname(se(mod_twfe)["d"])
+  
+  # BJS / did_imputation (static ATT)
+  mod_bjs <- did_imputation(data = dt,yname = "y",gname = "g",tname = "time",idname = "id",first_stage = ~ 0 | id + time,cluster_var = "id")
+  
+  bjs_est <- mod_bjs$estimate[1]
+  bjs_se  <- mod_bjs$std.error[1]
+  
+  data.frame(dataset = name,TWFE_est = twfe_est,TWFE_se = twfe_se,BJS_est = bjs_est, BJS_se = bjs_se)
+}
+
+results <- do.call(rbind,Map(get_att_results, data_list, names(data_list)))
+
+print(results)
+
+```
+
+2. Estimate and plot an event study model using TWFE and the new estimator
+```{r}
+#| include: true
+make_es_plot <- function(dt, name){
+  
+  dt <- as.data.table(dt)
+  
+  # event-time range from data
+  et <- sort(unique(dt$event_time))
+  post_h <- et[et >= 0]
+  pre_h  <- et[et < -1]
+  
+  # -------------------
+  # TWFE
+  # -------------------
+  m_twfe <- feols(y ~ i(event_time, ref = -1) | id + time, data = dt, cluster = ~id)
+  
+  twfe_df <- data.table(term = names(coef(m_twfe)),estimate = as.numeric(coef(m_twfe)),std.error = as.numeric(se(m_twfe)))
+  
+  twfe_df[, event_time := as.numeric(gsub("event_time::", "", term))]
+  twfe_df[, `:=`(
+    lower = estimate - 1.96 * std.error,
+    upper = estimate + 1.96 * std.error,
+    method = "TWFE"
+  )]
+  
+  twfe_df <- rbind(
+    twfe_df[, .(event_time, estimate, lower, upper, method)],
+    data.table(event_time = -1, estimate = 0, lower = 0, upper = 0, method = "TWFE")
+  )
+  
+  # -------------------
+  # BJS
+  # -------------------
+  m_bjs <- did_imputation(
+    data = dt,
+    yname = "y",
+    gname = "g",
+    tname = "time",
+    idname = "id",
+    first_stage = ~ 0 | id + time,
+    horizon = post_h,
+    pretrends = pre_h
+  )
+  
+  bjs_df <- as.data.table(m_bjs)
+  bjs_df[, event_time := as.numeric(as.character(term))]
+  bjs_df[, `:=`(
+    lower = estimate - 1.96 * std.error,
+    upper = estimate + 1.96 * std.error,
+    method = "BJS"
+  )]
+  
+  bjs_df <- rbind(
+    bjs_df[, .(event_time, estimate, lower, upper, method)],
+    data.table(event_time = -1, estimate = 0, lower = 0, upper = 0, method = "BJS")
+  )
+  
+  # -------------------
+  # Combine + plot
+  # -------------------
+  plot_df <- rbind(twfe_df, bjs_df)
+  x_breaks <- sort(unique(c(pre_h, -1, post_h)))
+  
+  ggplot(plot_df, aes(x = event_time, y = estimate, color = method)) +
+    geom_hline(yintercept = 0, linetype = "dashed") +
+    geom_vline(xintercept = -1, linetype = "dotted") +
+    geom_point(position = position_dodge(width = 0.3)) +
+    geom_errorbar(aes(ymin = lower, ymax = upper),
+                  position = position_dodge(width = 0.3),
+                  width = 0.2) +
+    scale_x_continuous(breaks = x_breaks) +
+    labs(
+      x = "Event time",
+      y = "Estimated effect",
+      title = paste("Event-study estimates: TWFE vs BJS (", name, ")", sep = "")
+    ) +
+    theme_minimal()
+}
+
+plot_list <- Map(make_es_plot, data_list, names(data_list))
+```
+
+```{r}
+#| include: true
+
+plot_list$data_A
+plot_list$data_B
+plot_list$data_C
+plot_list$data_D
+plot_list$data_E
+plot_list$data_F
+
+```
+
+3. Describe the differences between the two estimators and evaluate whether the assumptions hold
+
+
