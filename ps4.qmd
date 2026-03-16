@@ -135,8 +135,6 @@ Because of this design, the BJS estimator does not mix in treatment effects from
   
 4. What are pros and cons of the estimator?
 
-### Pros and Cons of the BJS Estimator
-
 #### Pros
 
 - **Robust to treatment effect heterogeneity**  
@@ -208,6 +206,12 @@ data_list <- mget(paste0("data_", LETTERS[1:6]))
 
 ```
 
+
+The simulation results show that the relationship between the TWFE estimator and the imputation estimator depends on the presence of treatment effect heterogeneity. When treatment effects are homogeneous across cohorts and over time, both estimators produce nearly identical results, as seen in datasets C and F. However, when treatment effects vary across cohorts or evolve dynamically after treatment, the TWFE estimator becomes biased because it implicitly compares earlier-treated units with later-treated units, generating problematic or even negative weights. In these cases, the TWFE estimates are systematically smaller than the BJS estimates, as illustrated in datasets A, B, and E. 
+
+The BJS estimator avoids this issue by estimating counterfactual outcomes using only untreated observations, making it robust to heterogeneous and dynamic treatment effects. Therefore, the simulations demonstrate that while TWFE performs well under homogeneous treatment effects, the BJS estimator provides more reliable estimates in settings with staggered adoption and treatment effect heterogeneity.
+
+
 ```{r}
 #| include: true
 
@@ -232,6 +236,8 @@ results <- do.call(rbind,Map(get_att_results, data_list, names(data_list)))
 print(results)
 
 ```
+
+
 
 2. Estimate and plot an event study model using TWFE and the new estimator
 ```{r}
@@ -316,6 +322,24 @@ make_es_plot <- function(dt, name){
 plot_list <- Map(make_es_plot, data_list, names(data_list))
 ```
 
+In staggered adoption settings with heterogeneous or dynamic treatment effects, the TWFE estimator can generate biased estimates because of its implicit weighting structure. In particular, TWFE may produce spurious lead effects in the pre-treatment period and may place negative or distorted weights on some cohort–time treatment effects in the post-treatment period. These features can lead to misleading event-study patterns and may compress or underestimate the true treatment effects. In contrast, the BJS estimator avoids these issues by first estimating counterfactual outcomes using untreated observations and then averaging treatment effects across event times. As a result, BJS provides estimates that are more robust to treatment effect heterogeneity and more accurately capture the dynamic treatment effects.
+
+**Figure C and Figure F**
+
+In Figures C and F, the pre-treatment coefficients from both estimators are close to zero, indicating no spurious lead effects. However, the post-treatment estimates differ systematically between BJS and TWFE. This suggests that the difference mainly comes from how treatment effects are aggregated after treatment. When treatment effects vary across event time or across cohorts, TWFE may assign distorted implicit weights, while BJS estimates counterfactual outcomes using untreated observations and averages the effects across event times. As a result, BJS better reflects the dynamic treatment effects.
+
+**Figure B and Figure D**
+
+In Figures B and D, the BJS pre-treatment estimates remain close to zero, while the TWFE estimates deviate from zero before treatment. This pattern indicates that the TWFE event-study coefficients can generate spurious pre-treatment effects when treatment effects evolve over time. In contrast, the BJS estimator produces cleaner pre-treatment estimates and better reflects the parallel trend assumption.
+
+**Figure A**
+
+In Figure A, the trends of TWFE and BJS are very similar, suggesting that treatment effect heterogeneity is relatively mild. TWFE is therefore able to capture the general dynamic pattern of the treatment effects. However, the TWFE estimates are slightly smaller than the BJS estimates, indicating a small downward bias due to heterogeneous treatment effects.
+
+**Figure E**
+
+In Figure E, the main difference appears in the post-treatment period. The BJS estimates show a steeper upward trend than the TWFE estimates, suggesting that treatment effects grow over time after treatment. TWFE produces a flatter pattern because its aggregation smooths the dynamic treatment effects, while BJS captures the dynamic growth more clearly.
+
 ```{r}
 #| include: true
 
@@ -330,4 +354,8 @@ plot_list$data_F
 
 3. Describe the differences between the two estimators and evaluate whether the assumptions hold
 
+The results highlight several key conceptual differences between the TWFE estimator and the imputation estimator. When treatment effects are homogeneous across cohorts and constant over time, both estimators produce similar ATT estimates and similar event-study patterns. In such cases, the identifying assumptions of the TWFE model approximately hold, so the two approaches recover comparable treatment effects.
 
+However, when treatment effects are heterogeneous across cohorts or evolve dynamically after treatment, systematic differences emerge. In these settings, the TWFE estimator often produces ATT estimates that are smaller than or similar to those from the BJS estimator. This occurs because TWFE aggregates treatment effects using implicit regression weights, which may include distorted or negative weights when treatment timing differs across units. As a result, the TWFE estimator can compress or understate the true average treatment effect.
+
+These differences are also reflected in the event-study results. Under heterogeneous treatment effects, the TWFE event-study estimates may display misleading patterns, such as spurious lead effects in the pre-treatment period or flattened post-treatment dynamics. In contrast, the BJS estimator typically produces cleaner pre-treatment estimates that better reflect the parallel trends assumption and captures the dynamic evolution of treatment effects more accurately. Overall, while TWFE performs well under homogeneous treatment effects, the BJS estimator is more robust in staggered adoption settings with heterogeneous and dynamic treatment effects.
